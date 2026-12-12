@@ -107,7 +107,7 @@ class RepositoryPicker(tk.Toplevel):
         self.search.focus_set()
         width = max(self.font.measure("☑  " + name) for name in self.names) + 40
         self.tree.column("#0", minwidth=width)
-        self.set_all(not self.projects)
+        self.set_all(False)
 
     def retry(self):
         self.confirm.configure(text="Add selected", state="disabled", command=self.add)
@@ -130,10 +130,8 @@ class RepositoryPicker(tk.Toplevel):
             self.tree.focus(items[0])
             if query:
                 hint = "Checked repositories will be added even if hidden by search."
-            elif self.projects:
-                hint = "Tick the repositories you want to add. Existing projects are kept."
             else:
-                hint = "Untick any repositories you want to leave out."
+                hint = "Tick the repositories you want to add. Existing projects are kept."
             self.message.configure(text=hint)
         else:
             self.message.configure(text="No matches. Search keeps your selections.")

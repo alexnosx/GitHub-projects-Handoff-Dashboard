@@ -29,7 +29,7 @@ class Project:
 
     @classmethod
     def from_url(cls, name: str, url: str) -> "Project":
-        match = re.fullmatch(r"https://github\.com/([a-z0-9-]+)/([a-z0-9_.-]+)/?", url.strip(), re.I | re.ASCII)
+        match = re.fullmatch(r"https://github\.com/([a-z0-9_-]+)/([a-z0-9_.-]+)/?", url.strip(), re.I | re.ASCII)
         if not name.strip():
             raise ValueError("Enter a project name.")
         if match:
@@ -181,6 +181,9 @@ def refresh(projects, previous_cache, read: Callable[[str, str], str] = read_han
             errors[project.key] = f"Invalid content in HANDOFF.md. {error}"
         except GitHubReadError as error:
             errors[project.key] = str(error)
+        except Exception:
+            # A single unreadable handoff must not stop the rest of the refresh.
+            errors[project.key] = "Could not read HANDOFF.md. Check its format."
         else:
             cache[project.key] = CacheEntry(text, datetime.now(timezone.utc))
 

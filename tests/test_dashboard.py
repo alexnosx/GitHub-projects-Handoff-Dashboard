@@ -279,6 +279,7 @@ class DashboardTests(TestCase):
         tree = self.wait_for_picker()
         self.assertEqual(len(tree.get_children()), 3)
         self.assertFalse(app.portfolio.projects)
+        self.widget("Select all").invoke()
         self.widget("Add selected").invoke()
         self.wait_for_refresh(app)
         self.assertEqual(len(Portfolio(self.directory).projects), 3)
@@ -292,6 +293,24 @@ class DashboardTests(TestCase):
                     return w
             sleep(0.01)
         self.fail("No GitHub repositories displayed")
+
+    def test_empty_dashboard_requires_explicit_selection(self):
+        self.repositories.return_value = [f"team/project-{i}" for i in range(300)]
+        app = self.module["Dashboard"](self.root, Portfolio(self.directory), RefreshWorker(lambda *_: fixture()))
+        self.root.deiconify()
+        self.root.update()
+        app.add_button.invoke()
+        tree = self.wait_for_picker()
+        add = self.widget("Add selected")
+        self.assertTrue(add.instate(["disabled"]))
+        self.widget("0 of 300 selected")
+        self.assertTrue(all(tree.item(item, "text").startswith("☐") for item in tree.get_children()))
+        x, y, _, height = tree.bbox(tree.get_children()[0])
+        tree.event_generate("<Button-1>", x=x + 20, y=y + height // 2)
+        self.assertTrue(add.instate(["!disabled"]))
+        add.invoke()
+        self.wait_for_refresh(app)
+        self.assertEqual([p.key for p in Portfolio(self.directory).projects], ["team/project-0"])
 
     def test_reopening_picker_adds_only_the_checked_search_result(self):
         self.repositories.return_value += ["Other/Skip", "TeamTwo/Skip"]

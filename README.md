@@ -1,6 +1,8 @@
 # GitHub Projects Handoff Dashboard
 
-Pick up where you left off across GitHub projects. This Windows app shows each project's status, next action, last update and AI assistant in one place.
+Independent project, not affiliated with GitHub. It doesn't use GitHub Projects boards.
+
+Pick up where you left off across GitHub repositories. This Windows app shows each project's status, next action, last update and AI assistant in one place.
 
 ![Project Dashboard showing the status and next action for five fictional projects](docs/dashboard.png)
 
@@ -8,9 +10,7 @@ Each row comes from a small [HANDOFF.md](HANDOFF.md) file on the repository's de
 
 ## Run on Windows
 
-If you have the MSI, double-click it and open **Project Dashboard** from Start. The installer includes Python and GitHub CLI. It installs for the current Windows user. The MSI built by this repository is unsigned.
-
-Already using Project Dashboard? This package upgrades the existing app and uses the same local project list. Close the app before upgrading.
+No installer is published yet. Run from source for now.
 
 To run from source, install Python 3.13 x64 with Tk and [GitHub CLI](https://cli.github.com/). Open PowerShell in this folder and run
 
@@ -23,10 +23,10 @@ python -m venv .venv
 ## Choose your projects
 
 1. Click **Get projects from GitHub**. The app uses the active GitHub CLI account for GitHub.com. If prompted, choose **Sign in to GitHub**, copy the one-time code and [review the permissions](#github-permissions) before approving access in your browser.
-2. On an empty dashboard, all available repositories start checked, including shared private projects. Untick any you want to leave out or use **Clear all** and pick a few. Click **Add selected**.
+2. The picker starts with nothing checked. Tick the repositories you want to add, including any shared private projects, then click **Add selected**. Use **Select all** only if you want every repository in the list.
 3. Click a project name to open GitHub. Click the status or arrow for the full handoff. **Edit** lets you rename a project locally or remove it from this computer.
 
-Once you have saved projects, the picker offers only new repositories and starts with nothing checked. Search filters the list without changing selections. **Add selected** includes checked items hidden by a search. You can also use **Enter URL manually**.
+The picker skips projects you already saved. Search filters the list without changing selections. **Add selected** includes checked items hidden by a search. You can also use **Enter URL manually**.
 
 ## Give a project its first handoff
 
@@ -63,7 +63,13 @@ The dashboard only reads from GitHub. It needs read access to [repository metada
 
 ## Credentials and local data
 
-- [GitHub CLI](https://cli.github.com/manual/gh_auth_login) normally stores your token in the system credential store. If that fails, it can save the token in a plain text file. The dashboard warns you when the CLI reports this during sign-in. An existing login may already use file storage. If you have the CLI on your PATH, run `gh auth status --hostname github.com --active` to check the storage location. Keep the output private.
+- [GitHub CLI](https://cli.github.com/manual/gh_auth_login) normally stores your token in the system credential store. If that fails, it can save the token in a plain text file. The dashboard warns you when the CLI reports this during sign-in. An existing login may already use file storage.
+- To check where the token is stored, run `gh auth status --hostname github.com --active` if GitHub CLI is on your PATH. Keep the output private. If you installed the app from a locally built MSI, use its bundled CLI in PowerShell instead.
+
+  ```powershell
+  & "$env:LOCALAPPDATA\Programs\Project Dashboard\_internal\gh.exe" auth status --hostname github.com --active
+  ```
+
 - If you see the warning, check Windows Credential Manager before signing in again. If the file may have been exposed, [revoke GitHub CLI access](https://docs.github.com/en/apps/oauth-apps/using-oauth-apps/reviewing-your-authorized-oauth-apps) in **GitHub Settings > Applications > Authorized OAuth Apps**. This can affect other uses of GitHub CLI. Uninstalling the dashboard does not revoke access.
 - The sign-in button copies a one-time device code. **Copy handoff prompt** copies the repository URL and instructions. Only paste the code into GitHub and only share the prompt with an assistant you trust.
 - Each Windows user has a separate list and cache in `%LOCALAPPDATA%\ProjectsDashboard`. The files `projects.json` and `cache.json` are plain text. A cached handoff can remain readable after access changes or after uninstall. Keep these files private.
@@ -84,7 +90,7 @@ To build the MSI, install the x64 .NET 8 runtime and [GitHub CLI 2.96.0 x64](htt
 .\.venv\Scripts\python.exe build_windows.py
 ```
 
-The build produces `dist\Project Dashboard.msi`. For a new release, increment the version in `installer.wxs` and retain the upgrade ID and component registry paths.
+The build produces an unsigned, per-user installer at `dist\Project Dashboard.msi` with Python and GitHub CLI included. Close the app before upgrading. The installer keeps your local project list. For a new release, increment the version in `installer.wxs` and retain the upgrade ID and component registry paths.
 
 ## License
 

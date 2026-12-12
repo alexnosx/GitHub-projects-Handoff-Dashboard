@@ -73,7 +73,7 @@ def list_repositories() -> list[str]:
         raise _request_error(response)
     names = {}
     for line in response.stdout.splitlines():
-        if not re.fullmatch(rb"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", line):
+        if not re.fullmatch(rb"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", line):
             raise GitHubReadError("GitHub returned an invalid repository list. Try again.")
         name = line.decode("ascii")
         names.setdefault(name.casefold(), name)

@@ -29,6 +29,10 @@ class PortfolioTests(TestCase):
             restart.save_projects([first, duplicate])
         self.assertEqual(Portfolio(self.directory).projects, [first])
 
+    def test_manual_url_accepts_owner_with_underscore(self):
+        project = Project.from_url("Notes", "https://github.com/mona_acme/notes")
+        self.assertEqual((project.owner, project.repo), ("mona_acme", "notes"))
+
     def test_does_not_accept_urls_with_other_hosts_or_extra_paths(self):
         for url in (
             "https://github.com.evil.test/a/b", "https://github.com/a/b/blob/main",
@@ -93,6 +97,28 @@ class PortfolioTests(TestCase):
         self.assertEqual(changed.rows[0].handoff.next_action, "Maintainer to choose a sample.")
         self.assertEqual(changed.rows[1].handoff, parse_handoff(first.cache[a.key].text))
         self.assertEqual(changed.rows[1].retrieved_at, first.cache[a.key].retrieved_at)
+
+    def test_deeply_nested_yaml_keeps_cached_handoff_and_refreshes_next_project(self):
+        damaged = Project.from_url("Damaged", "https://github.com/example/damaged")
+        healthy = Project.from_url("Healthy", "https://github.com/example/healthy")
+        saved = CacheEntry(fixture(), datetime.fromisoformat("2026-12-10T14:00:00+02:00"))
+        nested = "---\ndescription: " + "[" * 3000 + "x" + "]" * 3000 + "\n---\n"
+
+        def read(owner, repo):
+            return nested if repo == "damaged" else fixture()
+
+        result = refresh([damaged, healthy], {damaged.key: saved}, read)
+        rows = {row.project.key: row for row in result.rows}
+        self.assertEqual(result.read_count, 1)
+        self.assertEqual(rows[damaged.key].error, "Could not read HANDOFF.md. Check its format.")
+        self.assertEqual(rows[damaged.key].handoff, parse_handoff(saved.text))
+        self.assertEqual(result.cache[damaged.key], saved)
+        self.assertIsNone(rows[healthy.key].error)
+        self.assertEqual(rows[healthy.key].handoff, parse_handoff(fixture()))
+
+        retry = refresh([damaged, healthy], result.cache, lambda *_: fixture())
+        self.assertEqual(retry.read_count, 2)
+        self.assertTrue(all(row.error is None for row in retry.rows))
 
     def test_changing_url_drops_previous_handoff(self):
         portfolio = Portfolio(self.directory)

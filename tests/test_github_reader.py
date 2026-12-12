@@ -25,6 +25,11 @@ class GitHubReaderTests(TestCase):
         self.assertNotIn("affiliation=owner&", command[-1])
 
     @patch("github_reader.subprocess.run")
+    def test_owner_with_underscore_does_not_break_other_repositories(self, run):
+        run.return_value = result(b"acme/app\nmona_acme/notes\n")
+        self.assertEqual(list_repositories(), ["acme/app", "mona_acme/notes"])
+
+    @patch("github_reader.subprocess.run")
     def test_a_failed_later_page_does_not_offer_partial_results(self, run):
         run.return_value = result(b"TeamOne/Shared\n", b"gh: Bad Gateway (HTTP 502)", 1)
         with self.assertRaisesRegex(GitHubReadError, "502"):
