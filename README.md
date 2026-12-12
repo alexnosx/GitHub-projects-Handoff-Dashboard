@@ -22,7 +22,7 @@ python -m venv .venv
 
 ## Choose your projects
 
-1. Click **Get projects from GitHub**. If prompted, choose **Sign in to GitHub**, copy the one-time code and approve access in your browser. The app uses the active GitHub CLI account for GitHub.com.
+1. Click **Get projects from GitHub**. The app uses the active GitHub CLI account for GitHub.com. If prompted, choose **Sign in to GitHub**, copy the one-time code and [review the permissions](#github-permissions) before approving access in your browser.
 2. On an empty dashboard, all available repositories start checked, including shared private projects. Untick any you want to leave out or use **Clear all** and pick a few. Click **Add selected**.
 3. Click a project name to open GitHub. Click the status or arrow for the full handoff. **Edit** lets you rename a project locally or remove it from this computer.
 
@@ -55,10 +55,17 @@ For ongoing work, add this instruction to your assistant's project rules.
 
 > Update the root HANDOFF.md after meaningful work, verification, an agreed decision or a change to the next action. Skip brainstorming. Keep Status and Next action to one or two sentences each. Record the current system time with its time zone and your assistant name. Keep secrets and personal data out. Ask before committing or pushing to the default branch.
 
-## Access and local data
+## GitHub permissions
 
-- The app reads repository names, metadata and handoffs. It does not publish changes or send files to an AI service. The prompt goes to your clipboard.
-- [GitHub CLI handles authentication](https://cli.github.com/manual/gh_auth_login). Its browser login can request broader access than the dashboard uses. Review the permissions before approving. Removing the dashboard does not revoke GitHub CLI access.
+The dashboard only reads from GitHub. It needs read access to [repository metadata](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user) and [repository contents](https://docs.github.com/en/rest/repos/contents#get-repository-content) to list projects and fetch `HANDOFF.md`. It does not publish changes or send files to an AI service.
+
+**GitHub CLI sign-in grants broader access.** The [bundled CLI's browser flow](https://github.com/cli/cli/blob/v2.96.0/internal/authflow/flow.go#L34-L35) requests `repo`, `read:org` and `gist`. The [repo scope](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps) includes write access to public and private repositories within your account's permissions. Choosing projects in the dashboard only changes your local list. It does not narrow the token's permissions.
+
+## Credentials and local data
+
+- [GitHub CLI](https://cli.github.com/manual/gh_auth_login) normally stores your token in the system credential store. If that fails, it can save the token in a plain text file. The dashboard warns you when the CLI reports this during sign-in. An existing login may already use file storage. If you have the CLI on your PATH, run `gh auth status --hostname github.com --active` to check the storage location. Keep the output private.
+- If you see the warning, check Windows Credential Manager before signing in again. If the file may have been exposed, [revoke GitHub CLI access](https://docs.github.com/en/apps/oauth-apps/using-oauth-apps/reviewing-your-authorized-oauth-apps) in **GitHub Settings > Applications > Authorized OAuth Apps**. This can affect other uses of GitHub CLI. Uninstalling the dashboard does not revoke access.
+- The sign-in button copies a one-time device code. **Copy handoff prompt** copies the repository URL and instructions. Only paste the code into GitHub and only share the prompt with an assistant you trust.
 - Each Windows user has a separate list and cache in `%LOCALAPPDATA%\ProjectsDashboard`. The files `projects.json` and `cache.json` are plain text. A cached handoff can remain readable after access changes or after uninstall. Keep these files private.
 - A failed refresh shows the error and the saved time if an earlier handoff is available. The app cannot detect unpublished work. Everyone who can read a repository can read its published handoff.
 

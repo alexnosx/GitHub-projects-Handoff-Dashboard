@@ -159,17 +159,24 @@ class Dashboard:
         panel.pack()
         message = tk.StringVar(value="Requesting a one-time code from GitHub…")
         code = tk.StringVar()
+        ttk.Label(panel, text="The dashboard only reads from GitHub.\n"
+                  "GitHub CLI also requests repository write access.\n"
+                  "Review permissions before approving.",
+                  justify="left").pack(anchor="w", pady=(0, self.px(12)))
         ttk.Label(panel, textvariable=message, wraplength=self.px(370), justify="left").pack()
         ttk.Label(panel, textvariable=code, font=self.title_font).pack(pady=self.px(12))
         events = SimpleQueue()
 
         def listen():
+            plaintext = False
             with process.stdout:
                 for line in process.stdout:
+                    if b"authentication credentials saved in plain text" in line.lower():
+                        plaintext = True
                     value = device_code(line)
                     if value:
                         events.put(value)
-            events.put(process.wait())
+            events.put((process.wait(), plaintext))
 
         def open_github():
             try:
@@ -202,9 +209,19 @@ class Dashboard:
                     authorize.configure(state="normal")
                     authorize.focus_set()
                 else:
+                    exit_code, plaintext = event
                     self.login_process = None
                     dialog.destroy()
-                    self.signed_in = event == 0
+                    self.signed_in = exit_code == 0
+                    if plaintext:
+                        messagebox.showwarning(
+                            "GitHub token stored in plain text",
+                            "GitHub CLI saved your token in plain text on this computer. Anyone who "
+                            "can read that file can use the token.\n\n"
+                            "Check Windows Credential Manager before signing in again. If the file "
+                            "may have been exposed, revoke GitHub CLI access in GitHub Settings > Applications.",
+                            parent=self.root,
+                        )
                     self.update_buttons()
                     if self.signed_in:
                         if self.rows:

@@ -197,6 +197,32 @@ class DashboardTests(TestCase):
         self.assertIn("GitHub CLI", app.footer.get())
         self.assertEqual(str(app.sign_in_button.cget("state")), "normal")
 
+    def test_plaintext_warning_precedes_picker_without_exposing_cli_output(self):
+        app = self.module["Dashboard"](self.root, Portfolio(self.directory), RefreshWorker())
+        self.root.deiconify()
+        self.root.update()
+        process = Mock(stdout=BytesIO(
+            b"! First copy your one-time code: ABCD-1234\r\n"
+            b"! Authentication credentials saved in plain text\r\n"
+            b"private diagnostic marker\r\n"
+        ))
+        process.wait.return_value = 0
+        warnings = []
+
+        def capture(title, message, **kwargs):
+            warnings.append((title, message, self.repositories.called))
+
+        with patch("github_reader.subprocess.Popen", return_value=process), \
+                patch("tkinter.messagebox.showwarning", side_effect=capture):
+            app.sign_in()
+            self.wait_for_picker()
+        self.assertEqual(len(warnings), 1)
+        title, message, lookup_started = warnings[0]
+        self.assertFalse(lookup_started)
+        self.assertIn("plain text", message.lower())
+        for value in ("ABCD-1234", "private diagnostic marker"):
+            self.assertNotIn(value, title + message + app.footer.get())
+
     def test_device_login_stays_local_until_browser_approval(self):
         app = self.module["Dashboard"](self.root, Portfolio(self.directory), RefreshWorker(lambda *_: fixture()))
         self.root.deiconify()
@@ -214,6 +240,7 @@ class DashboardTests(TestCase):
         self.assertTrue(app.sign_in_button.winfo_ismapped())
         process.stdout = BytesIO(b"! First copy your one-time code: ABCD-1234\n")
         approval = Event()
+        warning = self.enterContext(patch("tkinter.messagebox.showwarning"))
         process.wait.side_effect = lambda: 0 if approval.wait(5) else 1
         self.repositories.side_effect = [GitHubReadError("Sign in to GitHub to refresh your projects."),
                                          self.repositories.return_value]
@@ -232,6 +259,8 @@ class DashboardTests(TestCase):
             self.root.update()
             sleep(0.01)
         try:
+            prompts = [w.cget("text") for w in descendants(self.root) if w.winfo_class() == "TLabel"]
+            self.assertTrue(any("write access" in line for line in prompts))
             with patch.object(tk.Toplevel, "clipboard_clear"), patch.object(tk.Toplevel, "clipboard_append") as copy, \
                     patch("webbrowser.open", return_value=True) as open_url:
                 authorize.invoke()
@@ -245,6 +274,7 @@ class DashboardTests(TestCase):
             self.root.update()
             sleep(0.01)
         self.assertTrue(app.signed_in)
+        warning.assert_not_called()
         self.assertFalse(app.sign_in_button.winfo_ismapped())
         tree = self.wait_for_picker()
         self.assertEqual(len(tree.get_children()), 3)
