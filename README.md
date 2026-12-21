@@ -8,6 +8,17 @@ Pick up where you left off across GitHub repositories. This Windows app shows ea
 
 Each row comes from a small [HANDOFF.md](HANDOFF.md) file on the repository's default branch. The dashboard reads that file through GitHub CLI without cloning the repository. You can write it yourself or ask a coding assistant to maintain it. The app needs no AI API key or separate server.
 
+## Planned local handoffs
+
+**Design 02 has passed review. Implementation is awaiting approval. Version 1.1.5 still reads only published handoffs.**
+
+A repository might say “Mira to review PR #42 and confirm the reconnect fix.” On your PC, a coding assistant might also be waiting to check whether that fix handles a second reconnect. The proposed dashboard shows both requests without putting the private message on GitHub.
+
+- **For everyone**, keep using the existing **Next action** sentence. Name the person or team, the task and where to continue. No new fields are required.
+- **For people who share local requests**, the proposed `AGENT_EXCHANGE_DIR` setting enables a read-only indicator under **Next action** for saved repositories only. Open the row to read the message. The dashboard never sends, accepts or runs it.
+
+Read the [reviewed design and decisions](docs/handoffs/Dashboard-design-02.md) and [implementation plan](docs/handoffs/Dashboard-plan-02.md). To try the [interactive mockup](docs/handoffs/Dashboard-design-02.html), select **Download raw file** on GitHub and open the saved HTML in a browser. Its five scenarios use fictional data and work offline.
+
 ## Run on Windows
 
 No installer is published yet. Run from source for now.
@@ -46,14 +57,16 @@ last_assistant: "Claude"
 Offline drafts now sync when the connection returns. All 18 sync tests pass.
 
 ## Next action
-Test editing the same note on two devices.
+Mira to review PR #42 and confirm the reconnect fix.
 ```
+
+After renaming a repository, edit its URL in the dashboard.
 
 Use `active`, `waiting`, `paused` or `done`. Include a time zone in `last_worked_on`. The dashboard sorts by that timestamp, so a decision can move a project to the top even when no code changed. Any assistant name works. A missing name displays as **AI assistant**.
 
 For ongoing work, add this instruction to your assistant's project rules.
 
-> Update the root HANDOFF.md after meaningful work, verification, an agreed decision or a change to the next action. Skip brainstorming. Keep Status and Next action to one or two sentences each. Record the current system time with its time zone and your assistant name. Keep secrets and personal data out. Ask before committing or pushing to the default branch.
+> Update the root HANDOFF.md after meaningful work, verification, an agreed decision or a change to the next action. Skip brainstorming. Keep Status and Next action to one or two sentences each. In Next action, put the key reference early and name who acts next, what to do and where to continue when known. Record the current system time with its time zone and your assistant name. Keep secrets and personal data out. Ask before committing or pushing to the default branch.
 
 ## GitHub permissions
 

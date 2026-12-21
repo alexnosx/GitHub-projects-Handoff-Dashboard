@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Dashboard | Communication design review</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.45 "Segoe UI",Arial,sans-serif;color:#172c29;background:#e7eeeb;--ink:#172c29;--muted:#546963;--line:#dfe7e3;--green:#193c32;--canvas:#f5f7f6;--teal:#14604a;--blue:#245f9e;--warn:#92500d}
+body,h1,h2,h3,p{margin:0}body{padding:clamp(12px,3vw,44px);min-height:100vh}
+main{max-width:1220px;margin:auto}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #3584c5;outline-offset:2px}
+svg{vertical-align:-3px;width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.intro,.toolbar,.group,.base,.caption,.titlebar,.dialogtop,.actions,.line,.infobar{display:flex;align-items:center;gap:10px}
+.intro,.titlebar,.toolbar,.base,.dialogtop,.caption{justify-content:space-between}
+.intro{margin-bottom:20px;align-items:end;flex-wrap:wrap;gap:16px}
+.eyebrow{font-weight:700;letter-spacing:1.65px;font-size:11px;color:#37685c;text-transform:uppercase}
+h1{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.7px;font-weight:650;line-height:1.25;margin-top:5px}
+.switch{padding:4px;display:flex;gap:3px;background:#d6e2dd;border-radius:10px;flex-wrap:wrap}
+.switch button{padding:8px 14px;min-height:36px;border-radius:7px;font-size:13px;font-weight:600;color:#405c54}
+.switch button:hover{background:#e8f0ed}.switch button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 5px #142f2320}
+.window{background:var(--canvas);box-shadow:0 14px 32px #123b2c14,0 1px 3px #123b2c20;border-radius:12px;overflow:hidden;border:1px solid #bbcfc6}
+.titlebar{padding:0 14px;height:36px;background:var(--green);color:white;font-size:12px}
+.windowbuttons{display:flex;align-items:center;gap:30px;font:15px "Segoe UI",sans-serif;opacity:.94}
+.logo{display:grid;grid-template-columns:repeat(2,6px);gap:2px}.logo i{height:6px;border-radius:1px;background:#86dec2}.logo i:nth-child(2),.logo i:nth-child(3){background:#fff}
+.app{padding:23px 24px 16px}.toolbar{margin-bottom:21px;flex-wrap:wrap}
+h2{font-size:28px;letter-spacing:-.6px;line-height:1.2;font-weight:700}
+.count{background:#e4ebe8;color:var(--muted);padding:4px 9px;border-radius:5px;font-size:13px;font-weight:600}
+.control{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:white;border:1px solid #d5e0dc;font-size:14px;font-weight:600;border-radius:6px;min-height:37px;padding:7px 13px}
+.control:hover{background:#e9f2ee}.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#28594b}
+.sheet{background:white;border-radius:13px;border:1px solid var(--line);overflow:hidden}
+.grid{display:grid;grid-template-columns: minmax(0,29fr) minmax(0,37fr) minmax(0,34fr) 118px 18px;align-items:center;gap:14px;padding:0 17px}
+.head{background:#f8faf9;color:var(--muted);font-size:13px;min-height:39px}
+.row{min-height:82px;padding-block:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.38;cursor:pointer}
+.row:hover,.row:focus-within{background:#eef6f2}
+.row>*{min-width:0}
+.project{display:flex;align-items:center;gap:12px}
+.tile{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:9px;font-size:17px;font-weight:650}
+.about{min-width:0}.projectName{max-width:100%;display:block;text-align:left;font-weight:650}.projectName:hover{text-decoration:underline}
+.state{display:flex;gap:6px;align-items:center;color:#13704f;font-size:12px;margin:2px 0}
+.state:before,.dot{display:inline-block;content:"";height:7px;width:7px;border-radius:50%;background:currentColor}
+.Waiting,.warning{color:var(--warn)}.Done{color:#335875}.Paused{color:#616970}
+.route,.local,.who,.warning{display:flex;align-items:center;gap:5px;font-size:12px}
+.route{color:#475f59}.route svg,.local svg,.who svg{width:14px;height:14px}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.local,.warning{margin-top:5px;font-weight:600}.local{color:var(--blue)}.progress{color:#6941a0}
+.when{font-size:13px;font-variant-numeric:tabular-nums}.who{color:var(--muted);margin-top:4px}.who b{width:16px;font-weight:650}
+.chev{color:#536b64;font-size:22px;line-height:1}.row .chev{min-height:36px}
+.base{min-height:24px;color:var(--muted);font-size:12px;margin-top:14px}.base span{display:inline-flex;align-items:center;gap:7px}
+.base .warning{margin:0}.base svg{width:14px;height:14px}
+.caption{font-size:13px;color:#38584e;gap:20px;padding:19px 3px 0;align-items:flex-start}
+.caption>div{max-width:840px}.caption strong{display:block;color:#1c4337;font-size:15px;margin-bottom:3px}
+.caption button{display:inline-flex;gap:7px;align-items:center;color:#1c5142;font-weight:600;text-align:left;white-space:nowrap;padding:4px 0}
+.caption button:hover{text-decoration:underline}
+.fine{font-size:12px;color:#526c62;margin:19px 3px 0}
+dialog{border:none;background:white;color:var(--ink);width:min(580px,94vw);max-height:92vh;padding:0;border-radius:12px;box-shadow:0 22px 90px #0e2e2644}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#132f2866}
+.dialogtop{padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+.dialogtop h2{font-size:22px}.cross{font-size:23px;min-width:32px;border-radius:5px}.cross:hover{background:#e9f2ee}
+.inside{overflow:auto;min-height:0;padding:18px 23px 23px;font-size:14px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:13px}.inside h3{margin:18px 0 4px;font-size:15px}.inside h3:first-child{margin-top:0}
+.inside p+p{margin-top:8px}.inside .group{flex-wrap:wrap}
+.actions{padding:13px 20px;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--canvas);gap:7px}
+.actions .control{font-size:13px;min-height:34px;padding:6px 12px}.end{margin-left:auto}
+.comm{border-top:1px solid var(--line);margin-top:17px;padding-top:15px}
+.kv{display:grid;grid-template-columns:108px 1fr;gap:5px 8px;margin:9px 0 0}.kv dt{color:var(--muted)}.kv dd{margin:0}
+.block{border-left:3px solid #467ab1;background:#f1f6fc;padding:13px 16px;margin-top:16px;border-radius:2px 7px 7px 2px}
+.block h3{color:#214e7e}.block .control{font-size:13px;margin-top:12px;color:#1d548d;min-height:31px;padding:5px 10px}
+.message{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;border-top:1px solid #cadced;padding-top:12px;line-height:1.55}
+.notice{padding:10px 13px;background:#fff2df;color:#80470b;margin:10px 0;border-radius:5px}
+pre{background:#f3f6f5;padding:14px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Consolas,monospace}
+#tip{background:#152e27;color:white;max-width:min(420px,90%);border-radius:8px;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 19px;font-size:14px;box-shadow:0 4px 12px #112c2220}
+@media(max-width:930px){body{padding:12px}.app{padding:17px 14px 12px}.grid{gap:9px;padding-inline:12px;grid-template-columns:minmax(0,29fr) minmax(0,36fr) minmax(0,35fr) 96px 16px}.project{gap:7px}.tile{flex-basis:28px;height:28px}.row{font-size:13px}.when{font-size:12px}}
+@media(max-width:739px){.head{display:none}.row{grid-template-columns:minmax(0,1fr) 103px 20px;gap:8px 5px;padding:14px}.row:first-child{border:0}.row .when{grid-column:2;grid-row:1}.row .chev{grid-column:3;grid-row:1}.summary,.next{grid-column:1/-1}.summary:before,.next:before{display:block;font-weight:600;font-size:12px;color:var(--muted);content:'Latest status'}.next:before{content:'Next action'}.caption,.base{flex-wrap:wrap;gap:9px}.switch{width:100%}.switch button{flex:auto;padding:7px 8px}.toolbar .group{flex-wrap:wrap;gap:6px}.control{padding:7px 9px;font-size:13px}.tile{display:none}.inside{padding:15px}.kv{grid-template-columns:87px 1fr}.actions{padding:10px}.app{padding:14px 10px}.intro{gap:10px;margin-bottom:12px}.toolbar{margin-bottom:12px}.windowbuttons{gap:15px}}
+@media(min-width:740px) and (max-width:930px){.grid{grid-template-columns:minmax(0,31fr) minmax(0,35fr) minmax(0,34fr) 98px 16px}.project{gap:6px}}
+@media(max-width:390px){.row{grid-template-columns:minmax(0,1fr) 20px}.row .when{grid-column:1;grid-row:auto;display:flex;align-items:center;gap:12px}.row .who{margin-top:0}.row .chev{grid-column:2}.row .project{grid-column:1;grid-row:1}}
+</style>
+</head>
+<body>
+<main>
+<header class="intro">
+<div><div class="eyebrow">Project Dashboard &nbsp; / &nbsp; Design 01 · Superseded</div><h1>Who’s next, and where?</h1></div>
+<div class="switch" aria-label="Preview scenario" role="group">
+<button data-mode="public">GitHub only</button><button data-mode="local" aria-pressed="true">This PC</button><button data-mode="offline">GitHub offline</button><button data-mode="issue">Edge cases</button>
+</div>
+</header>
+<section class="window" aria-label="Project Dashboard preview">
+<div class="titlebar"><span class="group"><span class="logo"><i></i><i></i><i></i><i></i></span>Project Dashboard</span><span class="windowbuttons" aria-hidden="true"><span>−</span><span>□</span><span>×</span></span></div>
+<div class="app">
+<div class="toolbar"><div class="group"><h2>Projects</h2><span class="count">5</span></div><div class="group"><button class="control" id="refresh">Refresh</button><button class="control primary" id="get">Get projects from GitHub</button></div></div>
+<div class="sheet"><div class="grid head"><span>Project</span><span>Latest status</span><span>Next action</span><span>Last worked ↓</span><span></span></div><div id="rows"></div></div>
+<div class="base"><span id="feedback" aria-live="polite"></span><span>↓ &nbsp; Latest work first</span></div>
+</div>
+</section>
+<div class="caption"><div id="guide" aria-live="polite"></div><button id="notes">How it works &nbsp; ↗</button></div>
+<p class="fine">Interactive concept · Fictional data · The scenario switch is for review only. No account, repository or local files are accessed.</p>
+</main>
+<dialog id="detail" aria-labelledby="heading"><div class="dialogtop"><h2 id="heading"></h2><button class="cross" aria-label="Close dialog">×</button></div><div class="inside"></div><div class="actions"></div></dialog>
+<div id="tip" role="status" hidden></div>
+<script>
+const $=q=>document.querySelector(q);
+const paths={chat:'<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/>',pc:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 21h10M12 17v4"/>',refresh:'<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>',plus:'<path d="M12 3v18M3 12h18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',warn:'<path d="M12 3 2 21h20L12 3ZM12 10v4M12 17v.4"/>'};
+function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24">'+paths[n]+'</svg>'}
+$('#refresh').insertAdjacentHTML('afterbegin',icon('refresh'));$('#get').insertAdjacentHTML('afterbegin',icon('plus'));
+const data=[
+{n:'Field Notes',repo:'field-notes',fg:'#305998',bg:'#e9effb',s:'Active',who:'Mira',where:'GitHub PR #42',summary:'Offline drafts now sync when the connection returns. All 18 sync tests pass.',next:'Review the reconnect fix before merging.',date:'12 Dec, 13:47',by:'Claude',desc:'A field journal for research teams.'},
+{n:'Weather Map',repo:'weather-map',fg:'#147253',bg:'#e0f3ea',s:'Waiting',who:'Sam',where:'Design thread',summary:'The harbor layer is ready. Two weather stations still lack labels.',next:'Confirm the official station names.',date:'12 Dec, 13:18',by:'Codex',desc:'A weather map for harbor staff.'},
+{n:'Recipe Box',repo:'recipe-box',fg:'#985478',bg:'#f8e6ee',s:'Active',who:'',where:'',summary:'The importer accepts recipes from three sites and keeps the original units.',next:'Check a recipe with mixed units.',date:'12 Dec, 12:31',by:'Gemini',desc:'A shared collection of recipes.'},
+{n:'Trail Guide',repo:'trail-guide',fg:'#8c5922',bg:'#f8ecda',s:'Paused',who:'',where:'Issue #18',summary:'The first route is ready for field testing. Heavy rain delayed the walk.',next:'Record the route when the trail reopens.',date:'11 Dec, 19:49',by:'GitHub Copilot',desc:'An offline walking guide.'},
+{n:'Studio Calendar',repo:'studio-calendar',fg:'#70519b',bg:'#efe8fb',s:'Done',who:'',where:'',summary:'The booking page is live. All 12 test bookings sent a confirmation email.',next:'Review the first week of bookings on Friday.',date:'10 Dec, 17:03',by:'Codex',desc:'Shared studio bookings.'}];
+const examples=[
+{from:'Claude',to:'Codex',state:'Pending',time:'14:03',src:'field-notes · fix/reconnect · a813f42',msg:'Review the reconnect fix at a813f42. Check whether a second reconnect can upload an offline draft twice. The 18 sync tests passed locally. Report any remaining failure with its trigger. Review only. Do not edit or push.'},
+{from:'Codex',to:'Claude',state:'In progress',time:'13:46',src:'Local working copy · import/units',msg:'Review the changes to the unit parser in the local working copy. Verify that importing a recipe twice preserves the original measurements. Leave the working copy unchanged.'}];
+const notes={
+public:['Published details travel with the repository.','Field Notes shows who is reviewing and where. Trail Guide has only a location. Studio Calendar has neither field and keeps its original layout.'],
+local:['One project can have two conversations.','Open Field Notes, then View message. Mira owns the published review in PR #42. A separate local request is waiting for Codex. Reading it leaves it pending.'],
+offline:['Local work stays visible when GitHub is offline.','The saved time applies to published details. Local files were checked separately. Open Field Notes to compare the two timestamps.'],
+issue:['An unreadable file affects one project.','Field Notes has an invalid local header. Recipe Box has two open handoffs. Weather Map has a person but no location. Open each row to inspect the result.']};
+let mode='local',timer;
+function preview(i){
+ const p={...data[i],local:[]};
+ if(mode!=='public'&&i===0)p.local=[examples[0]];
+ if(mode!=='public'&&i===2)p.local=[examples[1]];
+ if(mode==='issue'){
+ if(i===0){p.local=[];p.error='The local handoff has an invalid State line. Check the file and refresh.'}
+ if(i===1)p.where='';
+ if(i===2)p.local.push({...examples[0],src:'recipe-box · import/units · 7f110bc',time:'14:06',msg:'Review the sample measurements at 7f110bc. Check both unit systems before the next import. Review only.'});
+ }return p
+}
+function status(p){return p.who&&!p.where?'Waiting for '+p.who:[p.who,p.where].filter(Boolean).join(' · ')}
+function render(){
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ $('#guide').innerHTML='<strong>'+notes[mode][0]+'</strong>'+notes[mode][1];
+ $('#rows').innerHTML=data.map((_,i)=>{
+ const p=preview(i),r=status(p),a=p.local[0],symbol={Claude:'✳',Codex:'›_',Gemini:'✧','GitHub Copilot':'◎'}[p.by];
+ const cue=p.error?'<span class="warning">'+icon('warn')+'Local file unreadable</span>':a?'<span class="local '+(p.local.length===1&&a.state==='In progress'?'progress':'')+'">'+icon('pc')+'<span class="cut">Local · '+(p.local.length>1?'2 open handoffs':a.to+' · '+a.state)+'</span></span>':'';
+ return '<div class="grid row" data-row="'+i+'"><div class="project"><span class="tile" style="color:'+p.fg+';background:'+p.bg+'">'+p.n[0]+'</span><div class="about"><button class="projectName cut" aria-label="GitHub for '+p.n+'">'+p.n+'</button><span class="state '+p.s+'">'+p.s+'</span>'+(r?'<span class="route">'+icon('chat')+'<span class="cut">'+r+'</span></span>':'')+'</div></div><div class="summary">'+p.summary+(mode==='offline'?'<span class="warning">Cached · 12 Dec, 13:50</span>':'')+'</div><div class="next">'+p.next+cue+'</div><div class="when">'+p.date+'<div class="who"><b style="color:'+(p.by==='Claude'?'#ad532e':p.by==='Codex'?'#396ba4':'#545f80')+'">'+symbol+'</b>'+p.by+'</div></div><button class="chev" aria-label="Details for '+p.n+'">›</button></div>'
+ }).join('');
+ $('#feedback').innerHTML=icon(mode==='offline'?'warn':'clock')+(mode==='offline'?'GitHub unavailable · Showing saved data · Local checked 14:10':'Refreshed 14:10 · 5 of 5 read'+(mode==='public'?'':' · Local checked 14:10'));
+ $('#feedback').className=mode==='offline'?'warning':'';
+}
+function tip(t){clearTimeout(timer);$('#tip').hidden=false;$('#tip').textContent=t;timer=setTimeout(()=>$('#tip').hidden=true,3200)}
+function modal(title,content,actions=''){
+ const d=$('#detail');$('#tip').hidden=true;$('#heading').textContent=title;$('.inside').innerHTML=content;
+ $('.actions').innerHTML=actions+'<button class="control end" id="close">Close</button>';$('#close').onclick=()=>d.close();
+ d.showModal();$('.inside').scrollTop=0
+}
+function details(i){
+ const p=preview(i);
+ const published='<div class="meta">github.com/example/'+p.repo+'</div>'+(mode==='offline'?'<div class="notice">GitHub unavailable. Published details saved 12 Dec at 13:50.</div>':'')+'<h3>Latest status</h3><p>'+p.summary+'</p><p class="meta">'+p.s+' · '+p.date+' · '+p.by+'</p><h3>Next action</h3><p>'+p.next+'</p>';
+ const comm=status(p)?'<section class="comm"><h3>Communication <span class="meta"> · GitHub</span></h3><dl class="kv">'+(p.who?'<dt>Waiting for</dt><dd>'+p.who+'</dd>':'')+(p.where?'<dt>Where</dt><dd>'+p.where+'</dd>':'')+'</dl></section>':'';
+ const local=p.local.map((a,j)=>'<section class="block"><h3>Local handoff · '+a.state+'</h3><p>'+a.from+' → '+a.to+' &nbsp; · &nbsp; Written 12 Dec, '+a.time+'</p><p class="meta">'+a.src+'</p><button class="control show" aria-controls="msg'+j+'" aria-expanded="false">View message</button><div hidden class="message" id="msg'+j+'">'+a.msg+'</div></section>').join('');
+ modal(p.n,'<p>'+p.desc+'</p>'+published+comm+(p.error?'<div class="notice">'+p.error+'</div>':local),'<button class="control other">GitHub</button><button class="control other">Edit</button><button class="control other">Copy handoff prompt</button>');
+ document.querySelectorAll('.show').forEach(b=>b.onclick=()=>{
+ const item=document.getElementById(b.getAttribute('aria-controls'));item.hidden=!item.hidden;b.setAttribute('aria-expanded',String(!item.hidden));b.textContent=item.hidden?'View message':'Hide message';if(!item.hidden)item.scrollIntoView({block:'nearest'});
+ });
+ document.querySelectorAll('.other').forEach(b=>b.onclick=()=>{let note=$('#staticNote');if(!note){note=document.createElement('p');note.className='notice';note.id='staticNote';$('.inside').append(note)}note.textContent=b.textContent+' is an existing action. This preview leaves it unchanged and performs no action.';note.scrollIntoView({block:'nearest'})});
+}
+$('#rows').onclick=e=>{const row=e.target.closest('[data-row]');if(!row)return;const i=+row.dataset.row;if(e.target.closest('.projectName'))return tip('In the app, this opens github.com/example/'+data[i].repo+'. Select the row or arrow for details.');details(i)};
+$('.cross').onclick=()=>$('#detail').close();
+$('#detail').onclick=e=>{if(e.target===$('#detail')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
+$('#get').onclick=()=>tip('The existing GitHub picker is outside this preview. No account is connected.');
+$('#refresh').onclick=()=>{render();tip(mode==='offline'?'Simulated retry. Saved data kept and local handoffs checked.':'Sample data refreshed. No network request was made.')};
+$('#notes').onclick=()=>modal('How it works','<h3>Share the next contact</h3><p>Add either line to the header of HANDOFF.md on your default branch. Use a public-safe name or role and a short location. Remove them when the conversation ends.</p><pre>waiting_for: "Mira"\ncommunication: "GitHub PR #42"</pre><p>A project name opens GitHub. Click the rest of the row to read details. The communication text is plain text.</p><h3>See requests on this PC</h3><p>When a local exchange folder is configured, the dashboard reads outstanding requests for saved repositories. The recipient and state appear below Next action. Open details and choose View message to read the exact request.</p><h3>Keep the sources separate</h3><p>Local requests stay on this PC. Reading a request does not accept or run it. A completed request disappears after refresh. Published status, sort order and last assistant stay unchanged.</p>');
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$('#tip').hidden=true;render()});
+render();
+</script>
+</body>
+</html>

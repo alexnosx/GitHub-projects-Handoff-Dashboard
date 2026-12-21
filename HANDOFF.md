@@ -1,12 +1,12 @@
 ---
 description: "GitHub Projects Handoff Dashboard is a Windows dashboard for tracking work across repositories."
 state: active
-last_worked_on: "2026-12-12T15:30:00+02:00"
+last_worked_on: "2026-12-21T17:18:33+02:00"
 last_assistant: Codex
 ---
 
 ## Status
-The 1.1.5 MSI was built locally from the reviewed code at aaa4575 and has not been tested on a second PC. All 61 Windows tests passed, the packaged files matched the build, and the app opened and closed normally with an empty profile.
+Design 02 passed independent review. The design, offline mockup and implementation plan are in docs/handoffs, and version 1.1.5 still reads only published handoffs.
 
 ## Next action
-Alex to test installation, upgrade and GitHub sign-in on a second PC before distributing the app.
+Alex to review docs/handoffs/Dashboard-plan-02.md and decide whether to authorize implementation. Before distribution, Alex still needs to test the 1.1.5 installation, upgrade and GitHub sign-in on a second PC.
