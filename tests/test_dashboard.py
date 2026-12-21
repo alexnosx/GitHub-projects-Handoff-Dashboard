@@ -11,6 +11,7 @@ from time import monotonic, sleep
 import tkinter as tk
 from unittest import TestCase
 from unittest.mock import Mock, patch
+import xml.etree.ElementTree as ET
 
 from exchange import ExchangeWorker, LocalFolder, LocalProblem, read_exchange
 from github_reader import GitHubReadError
@@ -606,6 +607,106 @@ class DashboardTests(DashboardTestCase):
         detail = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel))
         body = next(w for w in descendants(detail) if isinstance(w, tk.Text))
         self.assertIn("Two", body.get("1.0", "end"))
+
+
+class AboutTests(DashboardTestCase):
+    def open_app(self, exchange=None):
+        app = self.module["Dashboard"](self.root, Portfolio(self.directory / "profile"), RefreshWorker(), exchange)
+        self.root.geometry(f"{app.px(900)}x{app.px(600)}+100+60")
+        self.root.deiconify()
+        self.root.update()
+        return app
+
+    def open_about(self, app):
+        app.about_button.invoke()
+        self.root.update()
+        return next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel))
+
+    def texts(self, dialog):
+        return "\n".join(str(w.cget("text")) for w in descendants(dialog) if "text" in w.keys())
+
+    def test_title_bar_shows_the_installer_version(self):
+        self.open_app()
+        installer = Path(__file__).resolve().parents[1] / "installer.wxs"
+        package = ET.parse(installer).getroot().find("{http://wixtoolset.org/schemas/v4/wxs}Package")
+        self.assertEqual(self.root.title(), f"Project dashboard {package.get('Version')}")
+
+    def test_about_opens_inside_the_window_and_returns_focus(self):
+        app = self.open_app()
+        dialog = self.open_about(app)
+        self.assertIn(f"Version {self.module['VERSION']}", self.texts(dialog))
+        frame = wintypes.RECT()
+        self.assertTrue(ctypes.windll.user32.GetWindowRect(
+            wintypes.HWND(int(dialog.wm_frame(), 16)), ctypes.byref(frame),
+        ))
+        button_right = app.about_button.winfo_rootx() + app.about_button.winfo_width()
+        self.assertLessEqual(frame.bottom, app.about_button.winfo_rooty() + app.px(8))
+        self.assertGreater(frame.bottom, app.about_button.winfo_rooty() - app.px(30))
+        self.assertAlmostEqual(frame.right, button_right, delta=16)
+        self.assertEqual(self.root.grab_current(), dialog)
+        dialog.event_generate("<Escape>")
+        self.root.update()
+        self.assertFalse(dialog.winfo_exists())
+        self.assertEqual(self.root.focus_lastfor(), app.about_button)
+
+    def test_about_text_survives_a_narrower_window_on_a_scaled_monitor(self):
+        app = self.open_app()
+        dialog = self.open_about(app)
+        # Windows gives a fixed-size dialog 6 fewer pixels than requested at 175%, about 4 at 100%.
+        dialog.geometry(f"{dialog.winfo_reqwidth() - app.px(4)}x{dialog.winfo_reqheight()}")
+        self.root.update()
+        for label in (w for w in descendants(dialog) if isinstance(w, tk.Label)):
+            margin = int(str(label.cget("padx")))
+            self.assertGreaterEqual(label.winfo_width(), label.winfo_reqwidth() - margin, label.cget("text"))
+
+    def test_about_opens_the_readme(self):
+        dialog = self.open_about(self.open_app())
+        with patch("webbrowser.open") as open_url:
+            next(w for w in descendants(dialog) if "text" in w.keys() and w.cget("text") == "Open README on GitHub").invoke()
+        open_url.assert_called_once_with("https://github.com/alexnosx/GitHub-projects-Handoff-Dashboard#readme")
+
+    def test_about_explains_how_to_turn_on_local_handoffs(self):
+        text = self.texts(self.open_about(self.open_app()))
+        self.assertIn("Local handoffs: Off", text)
+        self.assertIn("AGENT_EXCHANGE_DIR", text)
+
+    def test_about_says_when_local_handoffs_are_on_without_showing_the_folder(self):
+        text = self.texts(self.open_about(self.open_app(ExchangeWorker(str(self.directory)))))
+        self.assertIn("Local handoffs: On", text)
+        self.assertIn("Next action", text)
+        self.assertNotIn(self.directory.name, text)
+
+    def test_about_says_when_the_exchange_folder_is_unavailable(self):
+        portfolio = Portfolio(self.directory / "profile")
+        portfolio.save_projects([Project.from_url("Notes", "https://github.com/example/notes")])
+        exchange = ExchangeWorker(str(self.directory / "missing"))
+        app = self.module["Dashboard"](self.root, portfolio, RefreshWorker(lambda *_: fixture()), exchange)
+        self.root.deiconify()
+        self.wait_for_refresh(app)
+        deadline = monotonic() + 3
+        while app.local_available and monotonic() < deadline:
+            self.root.update()
+            sleep(0.01)
+        self.wait_for_refresh(app)
+        text = self.texts(self.open_about(app))
+        self.assertIn("Local handoffs: On", text)
+        self.assertIn("not available", text)
+
+    def test_footer_text_fits_beside_about_at_minimum_width(self):
+        app = self.open_app()
+        self.root.geometry(f"{app.px(790)}x{app.px(430)}")
+        self.root.update()
+        self.assertLessEqual(int(str(app.message.cget("wraplength"))), app.message.winfo_width())
+
+    def test_about_comes_after_the_projects_in_keyboard_order(self):
+        portfolio = Portfolio(self.directory / "profile")
+        portfolio.save_projects([Project.from_url("Notes", "https://github.com/example/notes")])
+        app = self.module["Dashboard"](self.root, portfolio, RefreshWorker(lambda *_: fixture()))
+        self.root.deiconify()
+        self.root.update()
+        self.wait_for_refresh(app)
+        self.root.update()
+        self.assertEqual(app.row_widgets[-1].arrow.tk_focusNext(), app.about_button)
 
 
 class LocalHandoffTests(DashboardTestCase):
