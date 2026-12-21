@@ -10,7 +10,7 @@ Each row comes from a small [HANDOFF.md](HANDOFF.md) file on the repository's de
 
 ## Run on Windows
 
-Download the installer from [Releases](https://github.com/alexnosx/GitHub-projects-Handoff-Dashboard/releases) and open it. Windows may warn about an unknown publisher because the installer is not signed. Version 1.3.0 is a pre-release and has not been tested on a second PC yet.
+Download the installer from [Releases](https://github.com/alexnosx/GitHub-projects-Handoff-Dashboard/releases) and open it. Windows may warn about an unknown publisher because the installer is not signed. Version 1.3.0 has not been tested on a second PC yet.
 
 To run from source, install Python 3.13 x64 with Tk and [GitHub CLI](https://cli.github.com/). Open PowerShell in this folder and run
 
