@@ -10,7 +10,7 @@ Each row comes from a small [HANDOFF.md](HANDOFF.md) file on the repository's de
 
 ## Run on Windows
 
-No installer is published yet. Run from source for now.
+Download the installer from [Releases](https://github.com/alexnosx/GitHub-projects-Handoff-Dashboard/releases) and open it. Windows may warn about an unknown publisher because the installer is not signed. Version 1.3.0 is a pre-release and has not been tested on a second PC yet.
 
 To run from source, install Python 3.13 x64 with Tk and [GitHub CLI](https://cli.github.com/). Open PowerShell in this folder and run
 
@@ -88,7 +88,7 @@ The dashboard only reads from GitHub. It needs read access to [repository metada
 ## Credentials and local data
 
 - [GitHub CLI](https://cli.github.com/manual/gh_auth_login) normally stores your token in the system credential store. If that fails, it can save the token in a plain text file. The dashboard warns you when the CLI reports this during sign-in. An existing login may already use file storage.
-- To check where the token is stored, run `gh auth status --hostname github.com --active` if GitHub CLI is on your PATH. Keep the output private. If you installed the app from a locally built MSI, use its bundled CLI in PowerShell instead.
+- To check where the token is stored, run `gh auth status --hostname github.com --active` if GitHub CLI is on your PATH. Keep the output private. If you installed the app with the MSI, use its bundled CLI in PowerShell instead.
 
   ```powershell
   & "$env:LOCALAPPDATA\Programs\Project Dashboard\_internal\gh.exe" auth status --hostname github.com --active
