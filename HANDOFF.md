@@ -1,12 +1,12 @@
 ---
 description: "GitHub Projects Handoff Dashboard is a Windows dashboard for tracking work across repositories."
 state: active
-last_worked_on: "2026-12-21T19:06:03+02:00"
+last_worked_on: "2026-12-21T22:06:10+02:00"
 last_assistant: Claude
 ---
 
 ## Status
-The 1.2.0 installer with Design 02 is built locally from the code at 84b1601 and has not been installed or released. All 96 Windows tests passed, and the packaged app read a published handoff from GitHub and showed a sample local request.
+Version 1.3.0 adds the version to the title bar and an About window. It is on branch about-window at e911d97 with all 105 Windows tests passing, and it is not merged. The 1.2.0 installer runs on Alex's PC and has not been released.
 
 ## Next action
-Alex to test the 1.2.0 installation, upgrade and GitHub sign-in on a second PC before distribution.
+Codex to review branch about-window at e911d97, then Alex to decide on the merge and the 1.3.0 installer.
