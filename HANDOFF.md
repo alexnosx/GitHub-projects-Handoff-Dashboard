@@ -1,12 +1,12 @@
 ---
 description: "GitHub Projects Handoff Dashboard is a Windows dashboard for tracking work across repositories."
 state: active
-last_worked_on: "2026-12-21T18:28:51+02:00"
+last_worked_on: "2026-12-21T19:06:03+02:00"
 last_assistant: Claude
 ---
 
 ## Status
-Design 02 is merged into main at 13b3857, with the code Codex approved at 891f8dc. All 96 Windows tests pass, but a few can fail if another window takes focus during the run.
+The 1.2.0 installer with Design 02 is built locally from the code at 84b1601 and has not been installed or released. All 96 Windows tests passed, and the packaged app read a published handoff from GitHub and showed a sample local request.
 
 ## Next action
-Alex to approve a new installer version that includes Design 02, then test installation, upgrade and GitHub sign-in on a second PC before distribution.
+Alex to test the 1.2.0 installation, upgrade and GitHub sign-in on a second PC before distribution.
