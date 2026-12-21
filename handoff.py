@@ -26,6 +26,11 @@ existing handoff, project notes and local changes. Preserve detailed records.
 Use verified facts. Distinguish local work from what is published or deployed.
 If the status or next action is unclear, ask me. Leave out secrets and personal data.
 
+In Next action, write one short sentence naming who acts next, what they should do
+and where to continue, when known. Put the key reference early. Use a role or public
+username when appropriate. Keep private names, paths, local messages and secrets out.
+Do not invent missing details.
+
 Change only HANDOFF.md. Use this format, replacing every placeholder.
 Choose one state. Use your own name, for example Codex, Claude, Gemini, Grok,
 GitHub Copilot, Cursor or ChatGPT. Other names are welcome. Use "AI assistant"
@@ -44,7 +49,7 @@ last_assistant: "<Your assistant name>"
 <Current result, verification and any blocker in one or two sentences.>
 
 ## Next action
-<The next concrete step and its owner if known, in one or two sentences.>
+<Who acts next, what they should do and where to continue.>
 
 Show me the result. Ask before committing or pushing HANDOFF.md to the default branch."""
 

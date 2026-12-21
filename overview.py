@@ -12,6 +12,8 @@ INK = "#172c29"
 MUTED = "#586c67"
 LINE = "#dfe7e3"
 HOVER = "#eef6f2"
+WARNING = "#94580d"
+LOCAL_COLORS = {"Pending": "#245f9e", "In progress": "#6941a0"}
 STATE_COLORS = {"active": "#167552", "waiting": "#94580d", "paused": "#616970", "done": "#335875"}
 ASSISTANT_ICONS = {
     "codex": ("›_", "#386fa9"),
@@ -76,6 +78,25 @@ def preview(text: str, face: font.Font, width: int, lines: int) -> str:
         if endings:
             return excerpt[:endings[-1].end()]
     return excerpt
+
+
+def local_cue(folder, face: font.Font, width: int, today) -> str:
+    """Fit the local request label, shortening the recipient before losing the state or date."""
+    if not folder.requests:
+        title = folder.problems[0].title if len(folder.problems) == 1 else f"{len(folder.problems)} files need checking"
+        options = [f"Local · {title}", title]
+    else:
+        days = [item.written_at.date() for item in folder.requests if item.written_at]
+        older = min((day for day in days if day != today), default=None)
+        date = older.strftime(" · %d %b" if older.year == today.year else " · %d %b %Y") if older else ""
+        if len(folder.requests) == 1:
+            name, state = folder.requests[0].recipient, folder.requests[0].state
+            names = [name, *(name[:end].rstrip() + "…" for end in range(len(name) - 1, 2, -1))]
+            options = [*(f"Local · {short} · {state}{date}" for short in names), f"{state}{date}"]
+        else:
+            count = len(folder.requests)
+            options = [f"Local · {count} open handoffs{date}", f"Local · {count} open{date}", f"{count} open{date}"]
+    return next((option for option in options if face.measure(option) <= width), preview(options[-1], face, width, 1))
 
 
 def toolbar_button(parent, text, glyph, command, face, primary=False):
