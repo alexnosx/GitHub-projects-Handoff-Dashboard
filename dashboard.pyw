@@ -392,15 +392,22 @@ class Dashboard:
     def reveal_control(self, event):
         if event.widget is self.quiet_focus:
             self.quiet_focus = None
-            return
+        elif not self.in_view(event.widget):
+            self.scroll_to(event.widget)
+
+    def in_view(self, widget):
+        top = widget.winfo_rooty() - self.canvas.winfo_rooty()
+        return top >= 0 and top + widget.winfo_height() <= self.canvas.winfo_height()
+
+    def scroll_to(self, widget):
         region = self.canvas.bbox("all")
-        if not region:
-            return
-        y = event.widget.winfo_rooty() - self.table.winfo_rooty()
-        top = self.canvas.canvasy(0)
-        height = self.canvas.winfo_height()
-        if y < top or y + event.widget.winfo_height() > top + height:
+        if region:
+            y = widget.winfo_rooty() - self.table.winfo_rooty()
             self.canvas.yview_moveto(max(0, y - 25) / max(region[3], 1))
+
+    def row_control(self, focused):
+        return next((getattr(widgets, focused[1]) for widgets in self.row_widgets
+                     if focused and widgets.row.project.key == focused[0]), None)
 
     def row_focus(self):
         focused = self.root.focus_lastfor()
@@ -411,8 +418,7 @@ class Dashboard:
         return None
 
     def restore_row_focus(self, focused):
-        widget = next((getattr(widgets, focused[1]) for widgets in self.row_widgets
-                       if focused and widgets.row.project.key == focused[0]), None)
+        widget = self.row_control(focused)
         if widget:
             self.quiet_focus = widget
             widget.focus_set()
@@ -420,6 +426,7 @@ class Dashboard:
     def render(self):
         focused = self.row_focus()
         top = self.canvas.yview()[0]
+        was_in_view = focused and self.in_view(self.row_control(focused))
         self.shown_cues = self.cues()
         for widget in self.table.winfo_children():
             widget.destroy()
@@ -442,6 +449,12 @@ class Dashboard:
                      font=self.body_font).pack(pady=px(18))
         self.resize_table()
         self.canvas.yview_moveto(top)
+        moved = self.row_control(focused)
+        if was_in_view and moved:
+            # A refresh can reorder the list. Follow a row the user could see.
+            self.root.update_idletasks()
+            if not self.in_view(moved):
+                self.scroll_to(moved)
         if self.root.grab_current():
             # Leave the open dialog focused and return to the row when details close.
             self.return_focus = focused or self.return_focus
@@ -743,8 +756,8 @@ class Dashboard:
             self.detail_notice = ("The open message changed or is no longer active, so it was closed." if self.local_available
                                   else "The exchange folder is unavailable, so the open message was closed.")
         opened = False
-        # Only a check that started after the click can open the message.
-        if self.reveal and self.reveal is self.reveal_checked:
+        # Only the latest check, started after the click, can open the message.
+        if self.reveal and self.reveal is self.reveal_checked and not self.check_again:
             dialog, key, message = self.reveal
             self.reveal = None
             if dialog is self.details and key == self.detail_key and message in current:

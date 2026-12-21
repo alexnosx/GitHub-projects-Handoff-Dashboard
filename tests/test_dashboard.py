@@ -865,6 +865,74 @@ class LocalHandoffTests(DashboardTestCase):
         self.assertNotIn("First text", self.details(app))
         self.assertNotIn("Replacement text", self.details(app))
 
+    def test_queued_check_decides_whether_a_message_opens(self):
+        for change in ("completed", "replaced", "unchanged"):
+            with self.subTest(change=change):
+                self.write(body="First text")
+                gates = []
+                blocking = False
+
+                def read(root, projects):
+                    result = read_exchange(root, projects)
+                    if blocking:
+                        gate = Event()
+                        gates.append(gate)
+                        gate.wait(10)
+                    return result
+
+                app = self.open_app(read=read)
+                self.settle(app)
+                self.row(app).arrow.invoke()
+                blocking = True
+                self.widget("View message").invoke()
+                self.pump_until(lambda: len(gates) == 1)
+                # The first check has read the old file. Change it and return to the app before it finishes.
+                if change == "completed":
+                    self.write(state="Completed", body="First text")
+                elif change == "replaced":
+                    self.write(body="Replacement text")
+                app.check_local()
+                gates[0].set()
+                self.pump_until(lambda: len(gates) == 2)
+                self.root.update()
+                self.assertNotIn("First text", self.details(app))
+                self.assertNotIn("Replacement text", self.details(app))
+                self.widget("Checking…")
+                gates[1].set()
+                self.settle(app)
+                self.assertNotIn("Replacement text", self.details(app))
+                self.assertEqual("First text" in self.details(app), change == "unchanged")
+                self.assertEqual("no longer active" in self.details(app), change != "unchanged")
+                app.close_details()
+                for child in self.root.winfo_children():
+                    child.destroy()
+
+    def test_focused_row_stays_visible_when_github_moves_it(self):
+        repos = [f"project-{number:02}" for number in range(14)]
+        newest = "project-01"
+
+        def github(owner, repo):
+            return fixture('"2026-12-20T10:00:00+02:00"' if repo == newest else '"2026-12-10T10:00:00+02:00"')
+
+        app = self.open_app(repos, github=github)
+        self.settle(app)
+
+        def visible(widget):
+            top = widget.winfo_rooty() - app.canvas.winfo_rooty()
+            return 0 <= top and top + widget.winfo_height() <= app.canvas.winfo_height()
+
+        app.canvas.yview_moveto(1)
+        self.root.update()
+        self.row(app, "project-13").arrow.focus_force()
+        self.root.update()
+        self.assertTrue(visible(self.row(app, "project-13").arrow))
+        newest = "project-13"
+        app.start_refresh()
+        self.settle(app)
+        self.assertIs(app.row_widgets[0], self.row(app, "project-13"))
+        self.assertEqual(self.root.focus_get(), self.row(app, "project-13").arrow)
+        self.assertTrue(visible(self.row(app, "project-13").arrow))
+
     def test_each_source_fails_and_recovers_on_its_own(self):
         offline = False
 
