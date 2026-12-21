@@ -114,7 +114,7 @@ To build the MSI, install the x64 .NET 8 runtime and [GitHub CLI 2.96.0 x64](htt
 .\.venv\Scripts\python.exe build_windows.py
 ```
 
-The build produces an unsigned, per-user installer at `dist\Project Dashboard.msi` with Python and GitHub CLI included. Close the app before upgrading. The installer keeps your local project list. For a new release, increment the version in `installer.wxs` and retain the upgrade ID and component registry paths.
+The build produces an unsigned, per-user installer at `dist\Project Dashboard.msi` with Python and GitHub CLI included. Close the app before upgrading. The installer keeps your local project list. For a new release, increment the version in `installer.wxs` and `dashboard.pyw` and retain the upgrade ID and component registry paths.
 
 ## License
 

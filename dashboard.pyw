@@ -20,6 +20,8 @@ from repository_picker import RepositoryPicker
 from windows_ui import enable_dpi_awareness, identify_application, set_caption_colors, show_dialog_below, window_dpi
 
 
+VERSION = "1.3.0"  # Keep the same as installer.wxs.
+README_URL = "https://github.com/alexnosx/GitHub-projects-Handoff-Dashboard#readme"
 COLUMNS = ("Project", "Latest status", "Next action", "Last worked  ↓")
 
 
@@ -86,7 +88,7 @@ class Dashboard:
         self.return_focus = self.quiet_focus = None
         self.away = False
 
-        root.title("Project dashboard")
+        root.title(f"Project dashboard {VERSION}")
         icon = str(Path(__file__).with_name("dashboard.ico"))
         root.iconbitmap(default=icon)
         root.iconbitmap(icon)
@@ -127,6 +129,11 @@ class Dashboard:
 
         self.bottom = tk.Frame(self.content, bg=BACKGROUND)
         self.bottom.pack(side="bottom", fill="x")
+        self.about_button = tk.Button(self.bottom, text="About", command=self.show_about, font=self.small_font,
+                                      bg=BACKGROUND, fg=MUTED, activebackground=HOVER, relief="flat", borderwidth=0,
+                                      padx=4, pady=0, cursor="hand2")
+        self.about_button.bind("<Return>", lambda event: self.about_button.invoke())
+        self.about_button.pack(side="right", padx=(12, 0))
         self.sort_hint = tk.Label(self.bottom, text="↓  Latest work first", font=self.small_font,
                                   bg=BACKGROUND, fg=MUTED)
         self.sort_hint.pack(side="right")
@@ -149,6 +156,7 @@ class Dashboard:
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
         self.table = tk.Frame(self.canvas, bg="white")
         self.table_window = self.canvas.create_window(0, 0, window=self.table, anchor="nw")
+        self.bottom.lift()  # Tab reaches About after the projects.
         self.content.bind("<Configure>", self.resize_table)
         root.bind("<MouseWheel>", self.scroll)
         self.render()
@@ -272,6 +280,51 @@ class Dashboard:
         Thread(target=listen, daemon=True).start()
         check_login()
 
+    def show_about(self):
+        dialog = tk.Toplevel(self.root)
+        dialog.withdraw()
+        dialog.title("About")
+        dialog.transient(self.root)
+        dialog.resizable(False, False)
+        dialog.configure(bg="white")
+        body = tk.Frame(dialog, bg="white")
+        body.pack(fill="both", padx=self.px(16), pady=(self.px(17), self.px(14)))
+
+        def line(text, face, color, space=0):
+            # The label margin absorbs the few pixels Windows takes from fixed-size dialogs on scaled monitors.
+            tk.Label(body, text=text, font=face, fg=color, bg="white", anchor="w", justify="left",
+                     padx=self.px(6), wraplength=self.px(360)).pack(fill="x", pady=(0, self.px(space)))
+
+        if not self.exchange:
+            local = ("To see open requests from your assistants on this PC, set AGENT_EXCHANGE_DIR "
+                     "and restart the app. The README has the steps.")
+        elif self.local_available:
+            local = "Open requests from your assistants on this PC appear under Next action."
+        else:
+            local = "The folder in AGENT_EXCHANGE_DIR is not available. Check the folder and refresh."
+        line("Project dashboard", self.title_font, INK)
+        line(f"Version {VERSION}", self.body_font, MUTED, 12)
+        line("Shows the status, next action and last assistant for your GitHub projects.", self.body_font, INK, 14)
+        line(f"Local handoffs: {'On' if self.exchange else 'Off'}", self.bold_font, INK)
+        line(local, self.small_font, MUTED if self.local_available else WARNING, 14)
+        line("Independent project, not affiliated with GitHub.\nMIT license. © 2026 Alexandru Pop",
+             self.small_font, MUTED)
+
+        def close():
+            dialog.destroy()
+            self.about_button.focus_set()
+
+        actions = tk.Frame(dialog, bg=BACKGROUND, padx=self.px(20), pady=self.px(14))
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Open README on GitHub", command=lambda: webbrowser.open(README_URL)).pack(side="left")
+        done = ttk.Button(actions, text="Close", command=close)
+        done.pack(side="right")
+        dialog.bind("<Escape>", lambda event: close())
+        dialog.protocol("WM_DELETE_WINDOW", close)
+        show_dialog_below(dialog, self.about_button, above=True)
+        dialog.grab_set()
+        done.focus_set()
+
     def px(self, value):
         return round(value * self.dpi / 96)
 
@@ -313,7 +366,7 @@ class Dashboard:
         px = self.px
         margin = px(24)
         self.width = max(px(650), self.content.winfo_width() - 2 * margin)
-        self.message.configure(wraplength=max(200, self.width - px(180)))
+        self.message.configure(wraplength=max(200, self.width - px(250)))
         available = self.content.winfo_height() - self.toolbar.winfo_reqheight() - self.bottom.winfo_reqheight()
         available -= px(38) + px(26)
         header_height = px(38)

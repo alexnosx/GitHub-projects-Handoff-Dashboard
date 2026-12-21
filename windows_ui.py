@@ -40,7 +40,7 @@ def set_caption_colors(window, background, foreground):
         )
 
 
-def show_dialog_below(dialog, anchor):
+def show_dialog_below(dialog, anchor, above=False):
     dialog.update_idletasks()
     left = anchor.winfo_rootx()
     top = anchor.winfo_rooty()
@@ -61,7 +61,7 @@ def show_dialog_below(dialog, anchor):
         # Include room for the native title bar and frame.
         height = dialog.winfo_reqheight() + round(dialog.winfo_fpixels("0.4i"))
         x = max(area.left, min(x, area.right - width))
-        if y + height > area.bottom:
+        if above or y + height > area.bottom:
             y = max(area.top, top - height - 4)
 
     dialog.geometry(f"+{x}+{y}")
