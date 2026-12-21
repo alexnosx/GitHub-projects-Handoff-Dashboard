@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Project Dashboard" Manufacturer="Lizumi" Version="1.1.5"
+  <Package Name="Project Dashboard" Manufacturer="Lizumi" Version="1.2.0"
            UpgradeCode="CEFE2F6E-22DA-4A92-A876-965C88E41855" Scope="perUser" Language="1033">
     <MajorUpgrade DowngradeErrorMessage="A newer version of Project Dashboard is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
