@@ -6,15 +6,17 @@ from io import BytesIO
 from pathlib import Path
 import runpy
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Event, Lock
 from time import monotonic, sleep
 import tkinter as tk
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from exchange import ExchangeWorker, LocalFolder, LocalProblem, read_exchange
 from github_reader import GitHubReadError
-from overview import preview, project_tile
+from overview import local_cue, preview, project_tile
 from portfolio import CacheEntry, Portfolio, Project, RefreshWorker
+from test_exchange import request
 from test_handoff import fixture
 
 
@@ -24,7 +26,7 @@ def descendants(widget):
         yield from descendants(child)
 
 
-class DashboardTests(TestCase):
+class DashboardTestCase(TestCase):
     def setUp(self):
         # Release previous Tk interpreters on their creator thread before starting a refresh worker.
         gc.collect()
@@ -32,7 +34,7 @@ class DashboardTests(TestCase):
             self.root = tk.Tk()
         except tk.TclError as error:
             self.skipTest(f"Tk display unavailable: {error}")
-        self.addCleanup(self.root.destroy)
+        self.addCleanup(lambda: self.root.destroy())
         self.root.withdraw()
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -51,6 +53,8 @@ class DashboardTests(TestCase):
             sleep(0.01)
         self.assertFalse(app.worker.running)
 
+
+class DashboardTests(DashboardTestCase):
     def test_add_dialog_opens_directly_below_its_button(self):
         app = self.module["Dashboard"](self.root, Portfolio(self.directory), RefreshWorker())
         self.root.geometry("950x500+200+100")
@@ -477,6 +481,9 @@ class DashboardTests(TestCase):
         self.assertIn("Gemini", prompt)
         self.assertIn("Grok", prompt)
         self.assertIn("AI assistant", prompt)
+        for guidance in ("who acts next", "key reference early", "public username", "Do not invent missing details",
+                         "Ask before committing or pushing"):
+            self.assertIn(guidance, " ".join(prompt.split()))
         self.assertNotIn("No HANDOFF.md on main.", prompt)
 
     def test_assistant_labels_fit_and_details_retain_the_full_name(self):
@@ -599,3 +606,445 @@ class DashboardTests(TestCase):
         detail = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel))
         body = next(w for w in descendants(detail) if isinstance(w, tk.Text))
         self.assertIn("Two", body.get("1.0", "end"))
+
+
+class LocalHandoffTests(DashboardTestCase):
+    def setUp(self):
+        super().setUp()
+        self.exchange = self.directory / "exchange"
+        self.exchange.mkdir()
+        self.today = datetime.now().astimezone().isoformat(timespec="minutes")
+        self.checks = 0
+
+    def write(self, name="To-Codex.md", folder="notes", **changes):
+        changes.setdefault("written", self.today)
+        path = self.exchange / folder / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(request(project=folder, **changes), encoding="utf-8")
+        return path
+
+    def open_app(self, repos=("notes", "recipes"), read=None, github=None):
+        def counted(root, projects):
+            self.checks += 1
+            return (read or read_exchange)(root, projects)
+
+        portfolio = Portfolio(self.directory / "profile")
+        portfolio.save_projects([Project.from_url(repo.title(), f"https://github.com/example/{repo}") for repo in repos])
+        app = self.module["Dashboard"](self.root, portfolio, RefreshWorker(github or (lambda *_: fixture())),
+                                       ExchangeWorker(str(self.exchange), counted))
+        self.root.deiconify()
+        self.root.update()
+        return app
+
+    def settle(self, app):
+        self.pump_until(lambda: not app.worker.running and not app.exchange.running)
+
+    def pump_until(self, ready):
+        deadline = monotonic() + 4
+        while not ready() and monotonic() < deadline:
+            self.root.update()
+            sleep(0.005)
+        self.assertTrue(ready())
+        self.root.update()
+
+    def row(self, app, repo="notes"):
+        return next(w for w in app.row_widgets if w.row.project.repo == repo)
+
+    def cue(self, app, repo="notes"):
+        local = self.row(app, repo).local
+        return local.text.cget("text") if local else None
+
+    def details(self, app):
+        return app.detail_text.get("1.0", "end")
+
+    def test_without_an_exchange_folder_nothing_changes(self):
+        portfolio = Portfolio(self.directory / "profile")
+        portfolio.save_projects([Project.from_url("Notes", "https://github.com/example/notes")])
+        self.write()
+        app = self.module["Dashboard"](self.root, portfolio, RefreshWorker(lambda *_: fixture()))
+        self.root.deiconify()
+        self.root.update()
+        self.wait_for_refresh(app)
+        self.assertIsNone(self.cue(app))
+        self.assertNotIn("Local", app.message.cget("text"))
+        app.row_widgets[0].arrow.invoke()
+        self.assertNotIn("Local", self.details(app))
+
+    def test_open_request_is_shown_and_read_without_changing_it(self):
+        path = self.write(body="Check the second reconnect.")
+        before = (path.read_bytes(), path.stat().st_mtime_ns)
+        app = self.open_app()
+        self.settle(app)
+        self.assertEqual(self.cue(app), "Local · Codex · Pending")
+        self.assertIsNone(self.cue(app, "recipes"))
+        self.assertIn("Local checked", app.message.cget("text"))
+        self.row(app).arrow.invoke()
+        for expected in ("Local handoff · Pending", "Claude → Codex", "a813f42", "Matched by folder name · notes"):
+            self.assertIn(expected, self.details(app))
+        self.assertNotIn("second reconnect", self.details(app))
+        checks = self.checks
+        self.widget("View message").invoke()
+        self.settle(app)
+        self.assertEqual(self.checks, checks + 1)
+        self.assertIn("Check the second reconnect.", self.details(app))
+        self.widget("Hide message").invoke()
+        self.assertNotIn("second reconnect", self.details(app))
+        self.assertEqual(before, (path.read_bytes(), path.stat().st_mtime_ns))
+        self.assertNotIn("reconnect", (self.directory / "profile" / "cache.json").read_text(encoding="utf-8"))
+
+    def test_bad_file_beside_a_good_one_and_empty_body(self):
+        self.write()
+        self.write("To-Claude.md", state="Later")
+        self.write("To-Scout.md", folder="recipes", body="", written="after lunch")
+        app = self.open_app()
+        self.settle(app)
+        self.assertEqual(self.cue(app), "Local · Codex · Pending")
+        self.assertTrue(self.row(app).local.warning)
+        self.row(app).arrow.invoke()
+        self.assertIn("To-Claude.md needs one State line", self.details(app))
+        self.widget("View message")
+        app.close_details()
+        self.row(app, "recipes").arrow.invoke()
+        self.assertIn("Written after lunch", self.details(app))
+        self.assertFalse(app.message_buttons)
+
+    def test_slow_folder_never_blocks_the_window_or_overlaps(self):
+        release, lock = Event(), Lock()
+        self.addCleanup(release.set)
+        active = peak = 0
+
+        def slow(root, projects):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            release.wait(10)
+            with lock:
+                active -= 1
+            return read_exchange(root, projects)
+
+        self.write()
+        app = self.open_app(read=slow)
+        started = monotonic()
+        self.wait_for_refresh(app)
+        self.assertIn("2 of 2 read", app.footer.get())
+        self.row(app).arrow.invoke()
+        self.root.update()
+        app.close_details()
+        for _ in range(5):
+            app.check_local()
+        self.assertLess(monotonic() - started, 3)
+        self.assertEqual((self.checks, self.cue(app)), (1, None))
+        release.set()
+        self.settle(app)
+        self.assertEqual((self.checks, peak), (2, 1))
+        self.assertEqual(self.cue(app), "Local · Codex · Pending")
+
+    def test_window_closes_while_a_check_is_blocked(self):
+        release = Event()
+        self.addCleanup(release.set)
+        app = self.open_app(read=lambda *_: release.wait(10) and {})
+        self.wait_for_refresh(app)
+        started = monotonic()
+        with patch.object(self.root, "destroy", wraps=self.root.destroy) as destroy:
+            for timer in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+                self.root.after_cancel(timer)
+            app.quit_dashboard()
+            destroy.assert_called_once()
+        self.assertLess(monotonic() - started, 1)
+        self.root = tk.Tk()
+        self.root.withdraw()
+
+    def test_result_from_before_an_edit_is_discarded(self):
+        release = Event()
+        self.addCleanup(release.set)
+        seen = []
+
+        def read(root, projects):
+            seen.append([project.repo for project in projects])
+            if len(seen) == 1:
+                release.wait(10)
+                return {project.key: LocalFolder("old", problems=(LocalProblem("Old result", "Old"),)) for project in projects}
+            return read_exchange(root, projects)
+
+        self.write(folder="recipes")
+        app = self.open_app(read=read)
+        self.wait_for_refresh(app)
+        app.save_projects([app.portfolio.projects[1]])
+        release.set()
+        self.settle(app)
+        self.assertEqual(seen, [["notes", "recipes"], ["recipes"]])
+        self.assertEqual(self.cue(app, "recipes"), "Local · Codex · Pending")
+
+    def test_replaced_message_stays_closed(self):
+        self.write(body="First text")
+        app = self.open_app()
+        self.settle(app)
+        self.row(app).arrow.invoke()
+        self.write(body="Replacement text")
+        self.widget("View message").invoke()
+        self.settle(app)
+        self.assertNotIn("Replacement text", self.details(app))
+        self.assertNotIn("First text", self.details(app))
+        self.assertIn("changed", self.details(app))
+        self.widget("View message").invoke()
+        self.settle(app)
+        self.assertIn("Replacement text", self.details(app))
+
+    def test_open_message_closes_when_changed_or_completed(self):
+        self.write(body="First text")
+        app = self.open_app()
+        self.settle(app)
+        self.row(app).arrow.invoke()
+        self.widget("View message").invoke()
+        self.settle(app)
+        self.assertIn("First text", self.details(app))
+        self.write(body="Second text")
+        app.check_local()
+        self.settle(app)
+        self.assertNotIn("First text", self.details(app))
+        self.assertNotIn("Second text", self.details(app))
+        self.write(state="Completed", body="Second text")
+        app.check_local()
+        self.settle(app)
+        self.assertNotIn("Local handoff", self.details(app))
+        self.assertIsNone(self.cue(app))
+
+    def test_late_check_never_opens_a_message_in_another_dialog(self):
+        self.write(body="Notes text")
+        self.write(folder="recipes", body="Recipes text")
+        hold = Event()
+        hold.set()
+        self.addCleanup(hold.set)
+
+        def read(root, projects):
+            hold.wait(10)
+            return read_exchange(root, projects)
+
+        app = self.open_app(read=read)
+        self.settle(app)
+        for second in ("recipes", "notes"):
+            with self.subTest(second=second):
+                self.row(app).arrow.invoke()
+                hold.clear()
+                self.widget("View message").invoke()
+                self.root.update()
+                self.widget("Checking…")
+                app.close_details()
+                self.row(app, second).arrow.invoke()
+                hold.set()
+                self.settle(app)
+                self.assertNotIn("Notes text", self.details(app))
+                self.assertNotIn("Recipes text", self.details(app))
+                app.close_details()
+
+    def test_message_waits_for_a_check_that_started_after_the_click(self):
+        self.write(body="First text")
+        gate = Event()
+        gate.set()
+        self.addCleanup(gate.set)
+
+        def read(root, projects):
+            result = read_exchange(root, projects)
+            gate.wait(10)
+            return result
+
+        app = self.open_app(read=read)
+        self.settle(app)
+        self.row(app).arrow.invoke()
+        gate.clear()
+        checks = self.checks
+        app.check_local()
+        self.pump_until(lambda: self.checks == checks + 1)
+        sleep(0.05)
+        self.write(body="Replacement text")
+        self.widget("View message").invoke()
+        gate.set()
+        self.settle(app)
+        self.assertEqual(self.checks, checks + 2)
+        self.assertNotIn("First text", self.details(app))
+        self.assertNotIn("Replacement text", self.details(app))
+
+    def test_queued_check_decides_whether_a_message_opens(self):
+        for change in ("completed", "replaced", "unchanged"):
+            with self.subTest(change=change):
+                self.write(body="First text")
+                gates = []
+                blocking = False
+
+                def read(root, projects):
+                    result = read_exchange(root, projects)
+                    if blocking:
+                        gate = Event()
+                        gates.append(gate)
+                        gate.wait(10)
+                    return result
+
+                app = self.open_app(read=read)
+                self.settle(app)
+                self.row(app).arrow.invoke()
+                blocking = True
+                self.widget("View message").invoke()
+                self.pump_until(lambda: len(gates) == 1)
+                # The first check has read the old file. Change it and return to the app before it finishes.
+                if change == "completed":
+                    self.write(state="Completed", body="First text")
+                elif change == "replaced":
+                    self.write(body="Replacement text")
+                app.check_local()
+                gates[0].set()
+                self.pump_until(lambda: len(gates) == 2)
+                self.root.update()
+                self.assertNotIn("First text", self.details(app))
+                self.assertNotIn("Replacement text", self.details(app))
+                self.widget("Checking…")
+                gates[1].set()
+                self.settle(app)
+                self.assertNotIn("Replacement text", self.details(app))
+                self.assertEqual("First text" in self.details(app), change == "unchanged")
+                self.assertEqual("no longer active" in self.details(app), change != "unchanged")
+                app.close_details()
+                for child in self.root.winfo_children():
+                    child.destroy()
+
+    def test_focused_row_stays_visible_when_github_moves_it(self):
+        repos = [f"project-{number:02}" for number in range(14)]
+        newest = "project-01"
+
+        def github(owner, repo):
+            return fixture('"2026-12-20T10:00:00+02:00"' if repo == newest else '"2026-12-10T10:00:00+02:00"')
+
+        app = self.open_app(repos, github=github)
+        self.settle(app)
+
+        def visible(widget):
+            top = widget.winfo_rooty() - app.canvas.winfo_rooty()
+            return 0 <= top and top + widget.winfo_height() <= app.canvas.winfo_height()
+
+        app.canvas.yview_moveto(1)
+        self.root.update()
+        self.row(app, "project-13").arrow.focus_force()
+        self.root.update()
+        self.assertTrue(visible(self.row(app, "project-13").arrow))
+        newest = "project-13"
+        app.start_refresh()
+        self.settle(app)
+        self.assertIs(app.row_widgets[0], self.row(app, "project-13"))
+        self.assertEqual(self.root.focus_get(), self.row(app, "project-13").arrow)
+        self.assertTrue(visible(self.row(app, "project-13").arrow))
+
+    def test_each_source_fails_and_recovers_on_its_own(self):
+        offline = False
+
+        def github(owner, repo):
+            if offline:
+                raise GitHubReadError("Offline")
+            return fixture()
+
+        self.write()
+        app = self.open_app(github=github)
+        self.settle(app)
+        hidden = self.exchange.rename(self.directory / "moved")
+        app.start_refresh()
+        self.settle(app)
+        self.assertIsNone(self.cue(app))
+        self.assertIn("2 of 2 read", app.message.cget("text"))
+        self.assertIn("Exchange folder unavailable", app.message.cget("text"))
+        hidden.rename(self.exchange)
+        offline = True
+        app.start_refresh()
+        self.settle(app)
+        self.assertEqual(self.cue(app), "Local · Codex · Pending")
+        self.assertIn("showing saved data", app.message.cget("text"))
+        self.assertNotIn("unavailable", app.message.cget("text"))
+
+    def test_redraw_only_on_change_and_keep_scroll_and_focus(self):
+        repos = [f"project-{number:02}" for number in range(14)]
+        app = self.open_app(repos)
+        self.settle(app)
+        target = self.row(app, "project-09")
+        target.arrow.focus_force()
+        self.root.update()
+        app.canvas.yview_moveto(0.5)
+        self.root.update()
+        top = app.canvas.yview()[0]
+        app.check_local()
+        self.settle(app)
+        self.assertIs(self.row(app, "project-09").arrow, target.arrow)
+        self.write(folder="project-03")
+        app.check_local()
+        self.settle(app)
+        self.assertEqual(self.cue(app, "project-03"), "Local · Codex · Pending")
+        self.assertIsNot(self.row(app, "project-09").arrow, target.arrow)
+        self.assertEqual(self.root.focus_get(), self.row(app, "project-09").arrow)
+        self.assertAlmostEqual(app.canvas.yview()[0], top, places=2)
+
+    def test_changes_keep_focus_in_the_open_dialog_and_return_it_afterwards(self):
+        self.write()
+        app = self.open_app()
+        self.settle(app)
+        self.row(app).arrow.focus_force()
+        self.root.update()
+        self.row(app).arrow.invoke()
+        self.root.update()
+        self.widget("View message").focus_force()
+        self.root.update()
+        self.write("To-Claude.md")
+        app.check_local()
+        self.settle(app)
+        self.assertEqual(self.root.focus_get(), app.message_buttons["To-Codex.md"])
+        app.details.event_generate("<Escape>")
+        self.root.update()
+        self.assertEqual(self.root.focus_get(), self.row(app).arrow)
+
+    def test_returning_to_the_app_checks_once_and_moving_inside_does_not(self):
+        app = self.open_app()
+        self.settle(app)
+        checks = self.checks
+        self.row(app).arrow.focus_force()
+        self.root.update()
+        self.row(app, "recipes").arrow.focus_force()
+        self.root.update()
+        self.settle(app)
+        self.assertEqual(self.checks, checks)
+        app.focus_left()
+        with patch.object(app, "has_focus", return_value=False):
+            app.focus_left()
+            self.root.update()
+        app.focus_returned()
+        app.focus_returned()
+        self.settle(app)
+        self.assertEqual(self.checks, checks + 1)
+
+    def test_cue_fits_beside_two_action_lines_at_minimum_width(self):
+        self.write("To-Quality-assurance-team.md", state="In progress", written="2025-11-18 09:00 +02:00")
+        self.write("To-Claude.md", state="Broken")
+        app = self.open_app(github=lambda *_: fixture().replace("Maintainer to confirm the mapping.", "Maintainer to review PR #42 " * 8))
+        self.root.geometry(f"{app.px(790)}x{app.px(430)}")
+        self.root.update()
+        self.settle(app)
+        row = self.row(app)
+        self.assertEqual(row.action.cget("text").count("\n"), 1)
+        self.assertIn("In progress · 18 Nov 2025", self.cue(app))
+        self.assertLessEqual(row.local.frame.winfo_reqwidth(), row.action.winfo_width())
+        self.assertLessEqual(row.action.winfo_y() + row.action.winfo_height(), row.local.frame.winfo_y() + 1)
+        self.assertLessEqual(row.local.frame.winfo_y() + row.local.frame.winfo_height(), row.frame.winfo_height())
+        self.assertEqual(self.row(app, "recipes").action.cget("text").count("\n"), 2)
+
+    def test_cue_shortens_the_recipient_before_the_state_or_date(self):
+        app = self.open_app()
+        self.settle(app)
+        today = datetime(2026, 12, 12).date()
+        self.write("To-Claude.md", state="In progress", written="2026-12-11 13:46 +02:00")
+        folder = read_exchange(str(self.exchange), [app.portfolio.projects[0]])["example/notes"]
+        full = "Local · Claude · In progress · 11 Dec"
+        measure = app.small_font.measure
+        self.assertEqual(local_cue(folder, app.small_font, measure(full), today), full)
+        shorter = local_cue(folder, app.small_font, measure(full) - 2, today)
+        self.assertRegex(shorter, r"^Local · Cla\w*… · In progress · 11 Dec$")
+        compact = "In progress · 11 Dec"
+        self.assertEqual(local_cue(folder, app.small_font, measure(compact), today), compact)
+        self.write(written="2026-12-12 09:00 +02:00")
+        folder = read_exchange(str(self.exchange), [app.portfolio.projects[0]])["example/notes"]
+        self.assertEqual(local_cue(folder, app.small_font, 1000, today), "Local · 2 open handoffs · 11 Dec")
+        self.assertEqual(local_cue(folder, app.small_font, measure("2 open · 11 Dec"), today), "2 open · 11 Dec")

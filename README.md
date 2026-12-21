@@ -8,17 +8,6 @@ Pick up where you left off across GitHub repositories. This Windows app shows ea
 
 Each row comes from a small [HANDOFF.md](HANDOFF.md) file on the repository's default branch. The dashboard reads that file through GitHub CLI without cloning the repository. You can write it yourself or ask a coding assistant to maintain it. The app needs no AI API key or separate server.
 
-## Planned local handoffs
-
-**Design 02 has passed review. Implementation is awaiting approval. Version 1.1.5 still reads only published handoffs.**
-
-A repository might say “Mira to review PR #42 and confirm the reconnect fix.” On your PC, a coding assistant might also be waiting to check whether that fix handles a second reconnect. The proposed dashboard shows both requests without putting the private message on GitHub.
-
-- **For everyone**, keep using the existing **Next action** sentence. Name the person or team, the task and where to continue. No new fields are required.
-- **For people who share local requests**, the proposed `AGENT_EXCHANGE_DIR` setting enables a read-only indicator under **Next action** for saved repositories only. Open the row to read the message. The dashboard never sends, accepts or runs it.
-
-Read the [reviewed design and decisions](docs/handoffs/Dashboard-design-02.md) and [implementation plan](docs/handoffs/Dashboard-plan-02.md). To try the [interactive mockup](docs/handoffs/Dashboard-design-02.html), select **Download raw file** on GitHub and open the saved HTML in a browser. Its five scenarios use fictional data and work offline.
-
 ## Run on Windows
 
 No installer is published yet. Run from source for now.
@@ -67,6 +56,28 @@ Use `active`, `waiting`, `paused` or `done`. Include a time zone in `last_worked
 For ongoing work, add this instruction to your assistant's project rules.
 
 > Update the root HANDOFF.md after meaningful work, verification, an agreed decision or a change to the next action. Skip brainstorming. Keep Status and Next action to one or two sentences each. In Next action, put the key reference early and name who acts next, what to do and where to continue when known. Record the current system time with its time zone and your assistant name. Keep secrets and personal data out. Ask before committing or pushing to the default branch.
+
+## See local handoffs on Windows
+
+Use the existing Next action sentence for who, what and where. No extra fields are required. If your tools also share handoff files on this PC, the dashboard can show open requests on a separate line under **Next action**. The dashboard checks only saved repositories and never counts unrelated folders.
+
+1. Open **Edit environment variables for your account**. Create a user variable named `AGENT_EXCHANGE_DIR` with the full path of the existing exchange folder. Do not include quotation marks around the path.
+2. Close and reopen Project Dashboard. Restart the app after setting, changing or removing the variable. Use **Refresh** after adding a request.
+3. Look under **Next action** for a monitor and the word **Local**. Click the row, then **View message** to read the request. The dashboard never sends it, changes its state or uploads it.
+
+For a saved repository named `field-notes`, the file below sits in `field-notes/To-Codex.md` under the exchange folder. Your local tools can use any recipient name in `To-<name>.md`. Only the State line is required. Separate the header and message with a blank line.
+
+```text
+State: Pending
+From: Claude
+Project: field-notes
+Written: 2026-12-12 14:03 +02:00
+Source: field-notes · fix/reconnect · a813f42
+
+Review the reconnect fix at a813f42. Check whether a second reconnect can upload an offline draft twice. The 18 sync tests passed locally. Report any remaining failure with its trigger. Review only. Do not edit or push.
+```
+
+Use `Pending`, `In progress` or `Completed`. Completed requests disappear on the next local check. The folder name is the repository name from GitHub, independent of your dashboard nickname. Two owners can have repositories with the same name. Keep each folder unambiguous. Links are not followed. Local requests stay on this computer.
 
 ## GitHub permissions
 
